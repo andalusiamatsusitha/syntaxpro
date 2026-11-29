@@ -1,0 +1,60 @@
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { InvoiceTracker } from "@/components/InvoiceTracker";
+import {
+  getOrderByInvoice,
+  getOrdersByTenant,
+  getTenantBySlug,
+} from "@/lib/data";
+
+async function TrackContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ inv?: string }>;
+}) {
+  const { slug } = await params;
+  const { inv } = await searchParams;
+
+  const tenant = await getTenantBySlug(slug);
+  if (!tenant) {
+    notFound();
+  }
+
+  const [initialOrder, tenantOrders] = await Promise.all([
+    inv ? getOrderByInvoice(tenant.id, inv) : Promise.resolve(null),
+    getOrdersByTenant(tenant.id),
+  ]);
+
+  const sampleInvoices = tenantOrders.slice(0, 3).map((o) => o.invoice_code);
+
+  return (
+    <InvoiceTracker
+      tenant={tenant}
+      initialInvoice={inv ?? ""}
+      initialOrder={initialOrder}
+      sampleInvoices={sampleInvoices}
+    />
+  );
+}
+
+export default function TenantTrackPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ inv?: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-white flex items-center justify-center text-sm text-neutral-500">
+          Memuat halaman tracking...
+        </div>
+      }
+    >
+      <TrackContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
