@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { StoreConfigurator } from "@/components/StoreConfigurator";
 import { getProductsByTenant, getTenantBySlug } from "@/lib/data";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 async function StoreContent({
   params,
@@ -15,7 +16,13 @@ async function StoreContent({
   }
 
   const products = await getProductsByTenant(tenant.id);
-  return <StoreConfigurator tenant={tenant} products={products} />;
+  return (
+    <StoreConfigurator
+      tenant={tenant}
+      products={products}
+      isDemoMode={!isSupabaseConfigured}
+    />
+  );
 }
 
 export default function TenantStorePage({
@@ -26,7 +33,7 @@ export default function TenantStorePage({
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-white flex items-center justify-center text-sm text-neutral-500">
+        <div className="min-h-screen bg-white flex items-center justify-center text-sm text-stone-600">
           Memuat konfigurator...
         </div>
       }

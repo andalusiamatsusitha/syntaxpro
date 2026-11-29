@@ -6,6 +6,7 @@ import {
   getOrdersByTenant,
   getTenantBySlug,
 } from "@/lib/data";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 async function TrackContent({
   params,
@@ -35,6 +36,7 @@ async function TrackContent({
       initialInvoice={inv ?? ""}
       initialOrder={initialOrder}
       sampleInvoices={sampleInvoices}
+      isDemoMode={!isSupabaseConfigured}
     />
   );
 }
@@ -49,7 +51,7 @@ export default function TenantTrackPage({
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-white flex items-center justify-center text-sm text-neutral-500">
+        <div className="min-h-screen bg-white flex items-center justify-center text-sm text-stone-600">
           Memuat halaman tracking...
         </div>
       }

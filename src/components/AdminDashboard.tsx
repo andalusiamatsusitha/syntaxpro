@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Copy, PlusCircle } from "lucide-react";
+import { ArrowLeft, Check, Copy } from "lucide-react";
 import { WORKSHOP_STAGES, formatRupiah } from "@/lib/demo-data";
 import type { Order, Tenant } from "@/types";
 
@@ -19,48 +19,65 @@ export function AdminDashboard({
 }: AdminDashboardProps) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  // New Order Form State
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [itemSummary, setItemSummary] = useState("");
   const [totalAmount, setTotalAmount] = useState("3500000");
   const [dpAmount, setDpAmount] = useState("1500000");
 
-  // Update Stage Form State
   const [selectedOrderId, setSelectedOrderId] = useState<string>(
     initialOrders[0]?.id ?? ""
   );
   const [newStage, setNewStage] = useState<string>(WORKSHOP_STAGES[1]);
   const [stageNote, setStageNote] = useState("");
 
+  const focusRing =
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C4A27]";
+
   const handleCreateOrder = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName.trim() || !itemSummary.trim()) return;
+    setFormError(null);
+    setFeedback(null);
+
+    if (!customerName.trim() || !itemSummary.trim()) {
+      setFormError("Nama customer dan detail pesanan wajib diisi.");
+      return;
+    }
+
+    const total = Number(totalAmount) || 0;
+    const dp = Number(dpAmount) || 0;
+    if (total <= 0) {
+      setFormError("Total harga harus lebih dari 0.");
+      return;
+    }
 
     const now = new Date();
     const yy = String(now.getFullYear()).slice(-2);
     const mm = String(now.getMonth() + 1).padStart(2, "0");
     const seq = String(orders.length + 1).padStart(3, "0");
     const invoiceCode = `INV-${yy}${mm}-${seq}`;
+    const orderId = `local-${Date.now()}`;
 
     const newOrder: Order = {
-      id: `local-${Date.now()}`,
+      id: orderId,
       tenant_id: tenant.id,
       invoice_code: invoiceCode,
       customer_name: customerName.trim(),
       customer_phone: customerPhone.trim(),
       item_summary: itemSummary.trim(),
-      total_amount: Number(totalAmount) || 0,
-      dp_amount: Number(dpAmount) || 0,
-      payment_status: "dp",
+      total_amount: total,
+      dp_amount: dp,
+      payment_status: dp >= total ? "paid" : dp > 0 ? "dp" : "unpaid",
       current_stage: WORKSHOP_STAGES[0],
       estimated_done: null,
       created_at: now.toISOString(),
       logs: [
         {
           id: `log-${Date.now()}`,
-          order_id: `local-${Date.now()}`,
+          order_id: orderId,
           stage: WORKSHOP_STAGES[0],
           note: "Order didaftarkan oleh admin workshop.",
           created_at: now.toISOString(),
@@ -73,11 +90,18 @@ export function AdminDashboard({
     setCustomerName("");
     setCustomerPhone("");
     setItemSummary("");
+    setFeedback(`Invoice ${invoiceCode} berhasil dibuat.`);
   };
 
   const handleUpdateStage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedOrderId) return;
+    setFormError(null);
+    setFeedback(null);
+
+    if (!selectedOrderId) {
+      setFormError("Pilih invoice yang ingin diperbarui.");
+      return;
+    }
 
     setOrders((prev) =>
       prev.map((o) =>
@@ -100,40 +124,63 @@ export function AdminDashboard({
       )
     );
     setStageNote("");
+    setFeedback(`Progres berhasil diperbarui ke tahap "${newStage}".`);
   };
 
-  const handleCopyTrackLink = (invoiceCode: string) => {
+  const handleCopyTrackLink = async (invoiceCode: string) => {
     const origin =
       typeof window !== "undefined" ? window.location.origin : "";
     const url = `${origin}/${tenant.slug}/track?inv=${invoiceCode}`;
-    navigator.clipboard.writeText(url);
-    setCopiedCode(invoiceCode);
-    setTimeout(() => setCopiedCode(null), 2000);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedCode(invoiceCode);
+      setTimeout(() => setCopiedCode(null), 2000);
+    } catch {
+      setFormError("Gagal menyalin link ke clipboard.");
+    }
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-neutral-900">
-      <header className="border-b border-neutral-200 bg-white">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#1C1917]">
+      <header className="border-b border-stone-200 bg-white">
+        <div className="max-w-5xl mx-auto px-4 min-h-16 py-2 flex items-center justify-between gap-4">
           <Link
             href={`/${tenant.slug}`}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900"
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2 min-h-[44px] text-sm font-medium text-stone-700 hover:text-[#1C1917] hover:bg-stone-100 transition ${focusRing}`}
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Lihat Toko</span>
           </Link>
-          <span className="text-sm font-semibold text-neutral-900">
-            Admin Workshop • {tenant.name}
+          <span className="text-sm font-semibold text-[#1C1917] truncate">
+            Admin Workshop: {tenant.name}
           </span>
         </div>
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-8 space-y-6">
         {!supabaseReady && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-            <strong>Mode Demo Lokal:</strong> Data baru tersimpan sementara di
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+            <strong>[DEMO] Mode Lokal:</strong> Data baru tersimpan sementara di
             browser. Isi <code>.env.local</code> dengan kredensial Supabase dan
             jalankan <code>supabase/schema.sql</code> untuk penyimpanan permanen.
+          </div>
+        )}
+
+        {feedback && (
+          <div
+            role="status"
+            className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+          >
+            {feedback}
+          </div>
+        )}
+
+        {formError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
+          >
+            {formError}
           </div>
         )}
 
@@ -141,75 +188,94 @@ export function AdminDashboard({
           {/* Create Invoice Form */}
           <form
             onSubmit={handleCreateOrder}
-            className="lg:col-span-5 rounded-2xl border border-neutral-200 bg-white p-5 space-y-4"
+            className="lg:col-span-5 rounded-xl border border-stone-200 bg-white p-5 space-y-4"
           >
-            <h2 className="text-base font-bold text-neutral-900 flex items-center gap-2">
-              <PlusCircle className="w-4 h-4" />
-              <span>Buat Invoice Baru (Setelah DP)</span>
-            </h2>
+            <h1 className="text-base font-bold text-[#1C1917]">
+              Buat Invoice Baru (Setelah DP)
+            </h1>
 
             <div className="space-y-3 text-sm">
               <div>
-                <label className="text-xs font-medium text-neutral-600 block mb-1">
+                <label
+                  htmlFor="customer-name"
+                  className="text-xs font-medium text-stone-700 block mb-1"
+                >
                   Nama Customer
                 </label>
                 <input
+                  id="customer-name"
                   required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Contoh: Ibu Dewi"
-                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                  className={`w-full min-h-[44px] rounded-lg border border-stone-300 px-3 py-2 text-[#1C1917] ${focusRing}`}
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-neutral-600 block mb-1">
+                <label
+                  htmlFor="customer-phone"
+                  className="text-xs font-medium text-stone-700 block mb-1"
+                >
                   No. WhatsApp Customer
                 </label>
                 <input
+                  id="customer-phone"
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="62812..."
-                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                  className={`w-full min-h-[44px] rounded-lg border border-stone-300 px-3 py-2 text-[#1C1917] ${focusRing}`}
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-neutral-600 block mb-1">
+                <label
+                  htmlFor="item-summary"
+                  className="text-xs font-medium text-stone-700 block mb-1"
+                >
                   Detail Pesanan
                 </label>
                 <input
+                  id="item-summary"
                   required
                   value={itemSummary}
                   onChange={(e) => setItemSummary(e.target.value)}
-                  placeholder="Sofa L-Shape 2.8m • Linen Sandstone"
-                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                  placeholder="Sofa L-Shape 2.8m, Linen Sandstone"
+                  className={`w-full min-h-[44px] rounded-lg border border-stone-300 px-3 py-2 text-[#1C1917] ${focusRing}`}
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-neutral-600 block mb-1">
+                  <label
+                    htmlFor="total-amount"
+                    className="text-xs font-medium text-stone-700 block mb-1"
+                  >
                     Total Harga (Rp)
                   </label>
                   <input
+                    id="total-amount"
                     type="number"
                     required
                     value={totalAmount}
                     onChange={(e) => setTotalAmount(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                    className={`w-full min-h-[44px] rounded-lg border border-stone-300 px-3 py-2 text-[#1C1917] ${focusRing}`}
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-neutral-600 block mb-1">
+                  <label
+                    htmlFor="dp-amount"
+                    className="text-xs font-medium text-stone-700 block mb-1"
+                  >
                     DP Diterima (Rp)
                   </label>
                   <input
+                    id="dp-amount"
                     type="number"
                     required
                     value={dpAmount}
                     onChange={(e) => setDpAmount(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                    className={`w-full min-h-[44px] rounded-lg border border-stone-300 px-3 py-2 text-[#1C1917] ${focusRing}`}
                   />
                 </div>
               </div>
@@ -217,7 +283,7 @@ export function AdminDashboard({
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800 transition"
+              className={`w-full min-h-[44px] rounded-lg bg-[#8C4A27] py-2.5 text-sm font-semibold text-white hover:bg-[#733C1F] transition ${focusRing}`}
             >
               Generate Invoice
             </button>
@@ -227,37 +293,45 @@ export function AdminDashboard({
           <div className="lg:col-span-7 space-y-6">
             <form
               onSubmit={handleUpdateStage}
-              className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-4"
+              className="rounded-xl border border-stone-200 bg-white p-5 space-y-4"
             >
-              <h2 className="text-base font-bold text-neutral-900">
+              <h2 className="text-base font-bold text-[#1C1917]">
                 Update Progres Pengerjaan
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 <div>
-                  <label className="text-xs font-medium text-neutral-600 block mb-1">
+                  <label
+                    htmlFor="select-order"
+                    className="text-xs font-medium text-stone-700 block mb-1"
+                  >
                     Pilih Invoice
                   </label>
                   <select
+                    id="select-order"
                     value={selectedOrderId}
                     onChange={(e) => setSelectedOrderId(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 px-3 py-2 bg-white"
+                    className={`w-full min-h-[44px] rounded-lg border border-stone-300 px-3 py-2 bg-white text-[#1C1917] ${focusRing}`}
                   >
                     {orders.map((o) => (
                       <option key={o.id} value={o.id}>
-                        {o.invoice_code} — {o.customer_name}
+                        {o.invoice_code} - {o.customer_name}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-neutral-600 block mb-1">
+                  <label
+                    htmlFor="select-stage"
+                    className="text-xs font-medium text-stone-700 block mb-1"
+                  >
                     Tahap Terbaru
                   </label>
                   <select
+                    id="select-stage"
                     value={newStage}
                     onChange={(e) => setNewStage(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 px-3 py-2 bg-white"
+                    className={`w-full min-h-[44px] rounded-lg border border-stone-300 px-3 py-2 bg-white text-[#1C1917] ${focusRing}`}
                   >
                     {WORKSHOP_STAGES.map((stage) => (
                       <option key={stage} value={stage}>
@@ -269,74 +343,85 @@ export function AdminDashboard({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-neutral-600 block mb-1">
+                <label
+                  htmlFor="stage-note"
+                  className="text-xs font-medium text-stone-700 block mb-1"
+                >
                   Catatan untuk Customer
                 </label>
                 <input
+                  id="stage-note"
                   value={stageNote}
                   onChange={(e) => setStageNote(e.target.value)}
                   placeholder="Contoh: Rangka sudah selesai, lanjut pasang busa."
-                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                  className={`w-full min-h-[44px] rounded-lg border border-stone-300 px-3 py-2 text-sm text-[#1C1917] ${focusRing}`}
                 />
               </div>
 
               <button
                 type="submit"
-                className="rounded-xl border border-neutral-900 bg-white px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-900 hover:text-white transition"
+                className={`min-h-[44px] rounded-lg border border-[#8C4A27] bg-white px-4 py-2 text-sm font-semibold text-[#8C4A27] hover:bg-[#8C4A27] hover:text-white transition ${focusRing}`}
               >
                 Simpan Update Progres
               </button>
             </form>
 
             {/* Active Orders */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-3">
-              <h3 className="text-sm font-bold text-neutral-900">
+            <div className="rounded-xl border border-stone-200 bg-white p-5 space-y-3">
+              <h3 className="text-sm font-bold text-[#1C1917]">
                 Daftar Pesanan ({orders.length})
               </h3>
-              <div className="divide-y divide-neutral-100">
-                {orders.map((order) => (
-                  <div
-                    key={order.id}
-                    className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-neutral-900">
-                          {order.invoice_code}
-                        </span>
-                        <span className="text-[11px] rounded-full bg-neutral-100 px-2 py-0.5 text-neutral-700 font-medium">
-                          {order.current_stage}
-                        </span>
-                      </div>
-                      <p className="text-sm font-medium text-neutral-900">
-                        {order.customer_name}
-                      </p>
-                      <p className="text-xs text-neutral-500">
-                        {order.item_summary} • DP {formatRupiah(order.dp_amount)} /{" "}
-                        {formatRupiah(order.total_amount)}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleCopyTrackLink(order.invoice_code)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 shrink-0 self-start sm:self-center"
+              {orders.length === 0 ? (
+                <p className="text-sm text-stone-600 py-4 text-center">
+                  Belum ada pesanan terdaftar.
+                </p>
+              ) : (
+                <div className="divide-y divide-stone-200">
+                  {orders.map((order) => (
+                    <div
+                      key={order.id}
+                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
-                      {copiedCode === order.invoice_code ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Link Disalin</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          <span>Salin Link Tracking</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                ))}
-              </div>
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-semibold text-[#1C1917]">
+                            {order.invoice_code}
+                          </span>
+                          <span className="text-xs rounded-lg bg-[#F7F5F0] border border-stone-200 px-2 py-0.5 text-stone-700 font-medium">
+                            {order.current_stage}
+                          </span>
+                        </div>
+                        <p className="text-sm font-medium text-[#1C1917]">
+                          {order.customer_name}
+                        </p>
+                        <p className="text-xs text-stone-600">
+                          {order.item_summary} | DP{" "}
+                          {formatRupiah(order.dp_amount)} /{" "}
+                          {formatRupiah(order.total_amount)}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleCopyTrackLink(order.invoice_code)}
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-300 px-3.5 min-h-[44px] text-xs font-medium text-[#1C1917] hover:bg-stone-50 shrink-0 self-start sm:self-center transition ${focusRing}`}
+                      >
+                        {copiedCode === order.invoice_code ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-700" />
+                            <span>Link Disalin</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>Salin Link Tracking</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
