@@ -10,17 +10,21 @@ interface AdminDashboardProps {
   tenant: Tenant;
   initialOrders: Order[];
   supabaseReady: boolean;
+  adminWriteReady: boolean;
 }
 
 export function AdminDashboard({
   tenant,
   initialOrders,
   supabaseReady,
+  adminWriteReady,
 }: AdminDashboardProps) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -37,7 +41,7 @@ export function AdminDashboard({
   const focusRing =
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C4A27]";
 
-  const handleCreateOrder = (e: React.FormEvent) => {
+  const handleCreateOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     setFeedback(null);
@@ -54,6 +58,45 @@ export function AdminDashboard({
       return;
     }
 
+    if (supabaseReady) {
+      setIsCreating(true);
+      try {
+        const res = await fetch("/api/admin/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tenantId: tenant.id,
+            customerName: customerName.trim(),
+            customerPhone: customerPhone.trim(),
+            itemSummary: itemSummary.trim(),
+            totalAmount: total,
+            dpAmount: dp,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Gagal menyimpan invoice ke server.");
+        }
+        const created = data.order as Order;
+        setOrders((prev) => [created, ...prev]);
+        setSelectedOrderId(created.id);
+        setCustomerName("");
+        setCustomerPhone("");
+        setItemSummary("");
+        setFeedback(
+          `Invoice ${created.invoice_code} berhasil disimpan ke Supabase.`
+        );
+      } catch (err) {
+        setFormError(
+          err instanceof Error ? err.message : "Gagal menyimpan invoice."
+        );
+      } finally {
+        setIsCreating(false);
+      }
+      return;
+    }
+
+    // Demo fallback
     const now = new Date();
     const yy = String(now.getFullYear()).slice(-2);
     const mm = String(now.getMonth() + 1).padStart(2, "0");
@@ -90,10 +133,10 @@ export function AdminDashboard({
     setCustomerName("");
     setCustomerPhone("");
     setItemSummary("");
-    setFeedback(`Invoice ${invoiceCode} berhasil dibuat.`);
+    setFeedback(`[DEMO] Invoice ${invoiceCode} dibuat di memori browser.`);
   };
 
-  const handleUpdateStage = (e: React.FormEvent) => {
+  const handleUpdateStage = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     setFeedback(null);
@@ -103,6 +146,47 @@ export function AdminDashboard({
       return;
     }
 
+    if (supabaseReady) {
+      setIsUpdating(true);
+      try {
+        const res = await fetch("/api/admin/orders", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId: selectedOrderId,
+            stage: newStage,
+            note: stageNote.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Gagal memperbarui status di server.");
+        }
+
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === selectedOrderId
+              ? {
+                  ...o,
+                  current_stage: newStage,
+                  logs: data.log ? [data.log, ...(o.logs ?? [])] : o.logs,
+                }
+              : o
+          )
+        );
+        setStageNote("");
+        setFeedback(`Progres berhasil disimpan ke tahap "${newStage}".`);
+      } catch (err) {
+        setFormError(
+          err instanceof Error ? err.message : "Gagal memperbarui progres."
+        );
+      } finally {
+        setIsUpdating(false);
+      }
+      return;
+    }
+
+    // Demo fallback
     setOrders((prev) =>
       prev.map((o) =>
         o.id === selectedOrderId
@@ -124,7 +208,7 @@ export function AdminDashboard({
       )
     );
     setStageNote("");
-    setFeedback(`Progres berhasil diperbarui ke tahap "${newStage}".`);
+    setFeedback(`[DEMO] Progres diperbarui ke tahap "${newStage}".`);
   };
 
   const handleCopyTrackLink = async (invoiceCode: string) => {
@@ -161,8 +245,17 @@ export function AdminDashboard({
         {!supabaseReady && (
           <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
             <strong>[DEMO] Mode Lokal:</strong> Data baru tersimpan sementara di
-            browser. Isi <code>.env.local</code> dengan kredensial Supabase dan
-            jalankan <code>supabase/schema.sql</code> untuk penyimpanan permanen.
+            browser. Isi <code>.env.local</code> dengan kredensial Supabase untuk
+            penyimpanan permanen.
+          </div>
+        )}
+
+        {supabaseReady && !adminWriteReady && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+            <strong>Perlu 1 Env Tambahan:</strong> Tambahkan{" "}
+            <code>SUPABASE_SECRET_KEY</code> (Secret Key dari Supabase, tanpa
+            awalan <code>NEXT_PUBLIC_</code>) di Netlify Environment Variables
+            lalu redeploy agar form Admin bisa menyimpan ke database.
           </div>
         )}
 
@@ -283,9 +376,10 @@ export function AdminDashboard({
 
             <button
               type="submit"
-              className={`w-full min-h-[44px] rounded-lg bg-[#8C4A27] py-2.5 text-sm font-semibold text-white hover:bg-[#733C1F] transition ${focusRing}`}
+              disabled={isCreating}
+              className={`w-full min-h-[44px] rounded-lg bg-[#8C4A27] py-2.5 text-sm font-semibold text-white hover:bg-[#733C1F] disabled:opacity-50 transition ${focusRing}`}
             >
-              Generate Invoice
+              {isCreating ? "Menyimpan..." : "Generate Invoice"}
             </button>
           </form>
 
@@ -313,11 +407,15 @@ export function AdminDashboard({
                     onChange={(e) => setSelectedOrderId(e.target.value)}
                     className={`w-full min-h-[44px] rounded-lg border border-stone-300 px-3 py-2 bg-white text-[#1C1917] ${focusRing}`}
                   >
-                    {orders.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.invoice_code} - {o.customer_name}
-                      </option>
-                    ))}
+                    {orders.length === 0 ? (
+                      <option value="">Belum ada invoice</option>
+                    ) : (
+                      orders.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.invoice_code} - {o.customer_name}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
                 <div>
@@ -360,9 +458,10 @@ export function AdminDashboard({
 
               <button
                 type="submit"
-                className={`min-h-[44px] rounded-lg border border-[#8C4A27] bg-white px-4 py-2 text-sm font-semibold text-[#8C4A27] hover:bg-[#8C4A27] hover:text-white transition ${focusRing}`}
+                disabled={isUpdating || orders.length === 0}
+                className={`min-h-[44px] rounded-lg border border-[#8C4A27] bg-white px-4 py-2 text-sm font-semibold text-[#8C4A27] hover:bg-[#8C4A27] hover:text-white disabled:opacity-50 transition ${focusRing}`}
               >
-                Simpan Update Progres
+                {isUpdating ? "Menyimpan..." : "Simpan Update Progres"}
               </button>
             </form>
 

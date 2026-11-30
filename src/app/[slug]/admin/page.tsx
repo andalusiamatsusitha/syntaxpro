@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { getOrdersByTenant, getTenantBySlug } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { isSupabaseAdminConfigured } from "@/lib/supabase-admin";
 
 async function AdminContent({
   params,
@@ -22,6 +23,7 @@ async function AdminContent({
       tenant={tenant}
       initialOrders={orders}
       supabaseReady={isSupabaseConfigured}
+      adminWriteReady={isSupabaseAdminConfigured}
     />
   );
 }
@@ -34,7 +36,7 @@ export default function TenantAdminPage({
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center text-sm text-neutral-500">
+        <div className="min-h-screen bg-[#F7F5F0] flex items-center justify-center text-sm text-stone-600">
           Memuat dashboard admin...
         </div>
       }
