@@ -95,6 +95,12 @@ create policy "Auth manage products" on public.products for all to authenticated
 create policy "Auth manage orders" on public.orders for all to authenticated using (true) with check (true);
 create policy "Auth manage order_logs" on public.order_logs for all to authenticated using (true) with check (true);
 
+-- Role Grants for Supabase PostgREST
+grant usage on schema public to anon, authenticated;
+grant select on public.tenants, public.products, public.orders, public.order_logs to anon, authenticated;
+grant insert on public.leads to anon, authenticated;
+grant all on public.products, public.orders, public.order_logs to authenticated;
+
 -- Seed Demo Data (Sofa & Gorden)
 insert into public.tenants (slug, name, tagline, business_type, whatsapp_number, address)
 values
