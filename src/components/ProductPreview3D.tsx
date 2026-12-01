@@ -15,6 +15,8 @@ interface ProductPreview3DProps {
 
 interface ModelViewerMaterial {
   name?: string;
+  isLoaded?: boolean;
+  ensureLoaded?: () => Promise<void>;
   pbrMetallicRoughness?: {
     setBaseColorFactor: (rgba: [number, number, number, number]) => void;
   };
@@ -67,21 +69,28 @@ export function ProductPreview3D({
     setHasError(false);
   }, [glbUrl]);
 
-  const applyColor = (el: ModelViewerElement | null, hex: string) => {
+  const applyColor = async (el: ModelViewerElement | null, hex: string) => {
     if (!el?.model?.materials) return;
     const rgba = hexToRgba(hex);
-    for (const mat of el.model.materials) {
-      const matName = (mat.name ?? "").toLowerCase();
-      if (
-        matName.includes("wood") ||
-        matName.includes("leg") ||
-        matName.includes("metal") ||
-        matName.includes("gold") ||
-        matName.includes("brass")
-      ) {
-        continue;
+    try {
+      for (const mat of el.model.materials) {
+        const matName = (mat.name ?? "").toLowerCase();
+        if (
+          matName.includes("wood") ||
+          matName.includes("leg") ||
+          matName.includes("metal") ||
+          matName.includes("gold") ||
+          matName.includes("brass")
+        ) {
+          continue;
+        }
+        if (typeof mat.ensureLoaded === "function") {
+          await mat.ensureLoaded();
+        }
+        mat.pbrMetallicRoughness?.setBaseColorFactor(rgba);
       }
-      mat.pbrMetallicRoughness?.setBaseColorFactor(rgba);
+    } catch {
+      // Prevent material variant loading errors from crashing the page
     }
   };
 
@@ -92,7 +101,7 @@ export function ProductPreview3D({
     const onLoad = () => {
       setIsLoaded(true);
       setHasError(false);
-      applyColor(el, colorHex);
+      void applyColor(el, colorHex);
     };
 
     const onError = () => {
@@ -102,7 +111,7 @@ export function ProductPreview3D({
     el.addEventListener("load", onLoad);
     el.addEventListener("error", onError);
     if (isLoaded) {
-      applyColor(el, colorHex);
+      void applyColor(el, colorHex);
     }
 
     return () => {
