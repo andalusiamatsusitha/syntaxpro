@@ -21,6 +21,8 @@ export interface Product {
   default_unit: number;
   preview_shape: "sofa-3" | "sofa-l" | "gorden-blackout" | "gorden-vitrase";
   variants: ProductVariant[];
+  glb_url?: string | null;
+  depth_cm?: number | null;
 }
 
 export interface Tenant {
