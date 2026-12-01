@@ -9,6 +9,7 @@ export const WORKSHOP_STAGES = [
 ] as const;
 
 export const SOFA_GLB_MODELS = {
+  nindiLuxe: "/models/nindi-luxe.glb",
   velvet:
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/GlamVelvetSofa/glTF-Binary/GlamVelvetSofa.glb",
   leather:
@@ -66,7 +67,7 @@ export const DEMO_PRODUCTS: Product[] = [
     default_unit: 180,
     depth_cm: 80,
     preview_shape: "sofa-3",
-    glb_url: SOFA_GLB_MODELS.velvet,
+    glb_url: SOFA_GLB_MODELS.nindiLuxe,
     variants: [
       {
         id: "nl-linen-cream",
@@ -204,7 +205,7 @@ export const DEMO_PRODUCTS: Product[] = [
     default_unit: 180,
     depth_cm: 90,
     preview_shape: "sofa-3",
-    glb_url: SOFA_GLB_MODELS.velvet,
+    glb_url: SOFA_GLB_MODELS.nindiLuxe,
     variants: [
       {
         id: "sb-ice-blue",

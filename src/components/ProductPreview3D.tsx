@@ -19,6 +19,8 @@ interface ModelViewerMaterial {
   ensureLoaded?: () => Promise<void>;
   pbrMetallicRoughness?: {
     setBaseColorFactor: (rgba: [number, number, number, number]) => void;
+    setMetallicFactor?: (value: number) => void;
+    setRoughnessFactor?: (value: number) => void;
   };
 }
 
@@ -88,6 +90,8 @@ export function ProductPreview3D({
           await mat.ensureLoaded();
         }
         mat.pbrMetallicRoughness?.setBaseColorFactor(rgba);
+        mat.pbrMetallicRoughness?.setMetallicFactor?.(0);
+        mat.pbrMetallicRoughness?.setRoughnessFactor?.(0.85);
       }
     } catch {
       // Prevent material variant loading errors from crashing the page

@@ -43,7 +43,7 @@ values
   'Model minimalis modern dengan alas kayu solid, dudukan tebal, dan ukuran panjang fleksibel.',
   'cm',
   19500, 150, 260, 180, 80, 'sofa-3',
-  'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/GlamVelvetSofa/glTF-Binary/GlamVelvetSofa.glb',
+  '/models/nindi-luxe.glb',
   '[
     {"id":"nl-linen-cream","name":"Warm Cream","material":"Linen Woven","hex":"#DDD6C7","price_delta_per_unit":0},
     {"id":"nl-velvet-navy","name":"Midnight Navy","material":"Beludru Halus","hex":"#1E3A5F","price_delta_per_unit":1500},
