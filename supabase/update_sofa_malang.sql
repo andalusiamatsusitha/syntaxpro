@@ -5,29 +5,31 @@ alter table public.products
   add column if not exists glb_url text,
   add column if not exists depth_cm integer;
 
--- 1. Update tenant info
+-- 1. Update tenant info & slugs
 update public.tenants
 set
+  slug = 'sofa-malang',
   name = 'Sofa Malang (CV. Dekorasi Creative Interior)',
   tagline = 'Pabrik Spesialis Sofa Minimalis • Part of @gordenmalangofficial',
   whatsapp_number = '6281332332425',
   address = 'Jl. Pelabuhan Ketapang II, Bakalankrajan, Malang'
-where slug = 'sofa-jaya';
+where slug in ('sofa-jaya', 'sofa-malang');
 
 update public.tenants
 set
+  slug = 'gorden-malang',
   name = 'Gorden Malang Official',
   tagline = 'Gorden Blackout, Vitrase & Blinds Custom • Part of @sofa.malang',
   whatsapp_number = '6281332332425',
   address = 'Jl. Pelabuhan Ketapang II, Bakalankrajan, Malang'
-where slug = 'gorden-indah';
+where slug in ('gorden-indah', 'gorden-malang');
 
 -- 2. Replace old demo sofa products with real @sofa.malang models
 delete from public.products
-where tenant_id = (select id from public.tenants where slug = 'sofa-jaya' limit 1);
+where tenant_id = (select id from public.tenants where slug = 'sofa-malang' limit 1);
 
 with sofa_tenant as (
-  select id from public.tenants where slug = 'sofa-jaya' limit 1
+  select id from public.tenants where slug = 'sofa-malang' limit 1
 )
 insert into public.products (
   tenant_id, name, category, description, unit_label,

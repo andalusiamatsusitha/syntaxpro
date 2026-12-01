@@ -217,6 +217,7 @@ export function StoreConfigurator({
                 depthCm={activeProduct.depth_cm ?? 80}
                 unitLabel={activeProduct.unit_label}
                 alt={`Model 3D ${activeProduct.name}`}
+                onFallback2D={() => setPreviewMode("2d")}
               />
             ) : (
               <ProductPreviewSvg
@@ -501,7 +502,7 @@ export function StoreConfigurator({
                     <>
                       Butuh gorden senada untuk ruanganmu?{" "}
                       <Link
-                        href="/gorden-indah"
+                        href="/gorden-malang"
                         className={`font-semibold text-[#8C4A27] underline underline-offset-2 ${focusRing}`}
                       >
                         Lihat Gorden Malang Official
@@ -511,7 +512,7 @@ export function StoreConfigurator({
                     <>
                       Sekalian cari sofa custom?{" "}
                       <Link
-                        href="/sofa-jaya"
+                        href="/sofa-malang"
                         className={`font-semibold text-[#8C4A27] underline underline-offset-2 ${focusRing}`}
                       >
                         Lihat Sofa Malang

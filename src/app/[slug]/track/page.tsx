@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { InvoiceTracker } from "@/components/InvoiceTracker";
 import {
   getOrderByInvoice,
@@ -7,6 +7,11 @@ import {
   getTenantBySlug,
 } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase";
+
+const LEGACY_SLUG_REDIRECTS: Record<string, string> = {
+  "sofa-jaya": "/sofa-malang/track",
+  "gorden-indah": "/gorden-malang/track",
+};
 
 async function TrackContent({
   params,
@@ -17,6 +22,10 @@ async function TrackContent({
 }) {
   const { slug } = await params;
   const { inv } = await searchParams;
+  if (LEGACY_SLUG_REDIRECTS[slug]) {
+    const query = inv ? `?inv=${encodeURIComponent(inv)}` : "";
+    redirect(`${LEGACY_SLUG_REDIRECTS[slug]}${query}`);
+  }
 
   const tenant = await getTenantBySlug(slug);
   if (!tenant) {

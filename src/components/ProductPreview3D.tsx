@@ -10,6 +10,7 @@ interface ProductPreview3DProps {
   depthCm?: number;
   unitLabel: string;
   alt: string;
+  onFallback2D?: () => void;
 }
 
 interface ModelViewerMaterial {
@@ -42,9 +43,11 @@ export function ProductPreview3D({
   depthCm,
   unitLabel,
   alt,
+  onFallback2D,
 }: ProductPreview3DProps) {
   const viewerRef = useRef<ModelViewerElement | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     const scriptId = "google-model-viewer-script";
@@ -54,12 +57,14 @@ export function ProductPreview3D({
       script.type = "module";
       script.src =
         "https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js";
+      script.onerror = () => setHasError(true);
       document.head.appendChild(script);
     }
   }, []);
 
   useEffect(() => {
     setIsLoaded(false);
+    setHasError(false);
   }, [glbUrl]);
 
   const applyColor = (el: ModelViewerElement | null, hex: string) => {
@@ -67,7 +72,6 @@ export function ProductPreview3D({
     const rgba = hexToRgba(hex);
     for (const mat of el.model.materials) {
       const matName = (mat.name ?? "").toLowerCase();
-      // Skip wooden legs/frame or metal parts when recoloring upholstery
       if (
         matName.includes("wood") ||
         matName.includes("leg") ||
@@ -87,16 +91,23 @@ export function ProductPreview3D({
 
     const onLoad = () => {
       setIsLoaded(true);
+      setHasError(false);
       applyColor(el, colorHex);
     };
 
+    const onError = () => {
+      setHasError(true);
+    };
+
     el.addEventListener("load", onLoad);
+    el.addEventListener("error", onError);
     if (isLoaded) {
       applyColor(el, colorHex);
     }
 
     return () => {
       el.removeEventListener("load", onLoad);
+      el.removeEventListener("error", onError);
     };
   }, [colorHex, glbUrl, isLoaded]);
 
@@ -124,28 +135,46 @@ export function ProductPreview3D({
 
       {/* 3D Model Viewer */}
       <div className="relative w-full h-[250px] sm:h-[310px] my-2">
-        {!isLoaded && (
+        {!isLoaded && !hasError && (
           <div className="absolute inset-0 flex items-center justify-center text-xs font-medium text-stone-600">
             Memuat model 3D...
           </div>
         )}
-        {/* @ts-expect-error model-viewer is a custom web component loaded via script */}
-        <model-viewer
-          ref={viewerRef}
-          src={glbUrl}
-          alt={alt}
-          camera-controls
-          auto-rotate
-          auto-rotate-delay="1500"
-          shadow-intensity="0.7"
-          exposure="1.05"
-          interaction-prompt="none"
-          style={{
-            width: "100%",
-            height: "100%",
-            backgroundColor: "transparent",
-          }}
-        />
+
+        {hasError ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-4">
+            <p className="text-xs text-stone-700">
+              Preview 3D gagal dimuat di browser ini.
+            </p>
+            {onFallback2D && (
+              <button
+                type="button"
+                onClick={onFallback2D}
+                className="rounded-lg bg-[#8C4A27] px-4 min-h-[44px] text-xs font-semibold text-white hover:bg-[#733C1F]"
+              >
+                Buka Sketsa Dimensi
+              </button>
+            )}
+          </div>
+        ) : (
+          /* @ts-expect-error model-viewer is a custom web component loaded via script */
+          <model-viewer
+            ref={viewerRef}
+            src={glbUrl}
+            alt={alt}
+            camera-controls=""
+            auto-rotate=""
+            auto-rotate-delay="1500"
+            shadow-intensity="0.7"
+            exposure="1.05"
+            interaction-prompt="none"
+            style={{
+              width: "100%",
+              height: "100%",
+              backgroundColor: "transparent",
+            }}
+          />
+        )}
       </div>
 
       {/* Dimension Blueprint Bar */}

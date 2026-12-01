@@ -1,9 +1,14 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { getOrdersByTenant, getTenantBySlug } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { isSupabaseAdminConfigured } from "@/lib/supabase-admin";
+
+const LEGACY_SLUG_REDIRECTS: Record<string, string> = {
+  "sofa-jaya": "/sofa-malang/admin",
+  "gorden-indah": "/gorden-malang/admin",
+};
 
 async function AdminContent({
   params,
@@ -11,6 +16,9 @@ async function AdminContent({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  if (LEGACY_SLUG_REDIRECTS[slug]) {
+    redirect(LEGACY_SLUG_REDIRECTS[slug]);
+  }
   const tenant = await getTenantBySlug(slug);
   if (!tenant) {
     notFound();

@@ -32,8 +32,8 @@ export const SOFA_COMFORT_OPTIONS = [
 
 export const DEMO_TENANTS: Tenant[] = [
   {
-    id: "demo-sofa-jaya",
-    slug: "sofa-jaya",
+    id: "demo-sofa-malang",
+    slug: "sofa-malang",
     name: "Sofa Malang (CV. Dekorasi Creative Interior)",
     tagline: "Pabrik Spesialis Sofa Minimalis • Part of @gordenmalangofficial",
     business_type: "sofa",
@@ -41,8 +41,8 @@ export const DEMO_TENANTS: Tenant[] = [
     address: "Jl. Pelabuhan Ketapang II, Bakalankrajan, Malang",
   },
   {
-    id: "demo-gorden-indah",
-    slug: "gorden-indah",
+    id: "demo-gorden-malang",
+    slug: "gorden-malang",
     name: "Gorden Malang Official",
     tagline: "Gorden Blackout, Vitrase & Blinds Custom • Part of @sofa.malang",
     business_type: "gorden",
@@ -54,7 +54,7 @@ export const DEMO_TENANTS: Tenant[] = [
 export const DEMO_PRODUCTS: Product[] = [
   {
     id: "prod-nindi-luxe",
-    tenant_id: "demo-sofa-jaya",
+    tenant_id: "demo-sofa-malang",
     name: "Nindi Luxe",
     category: "Sofa Minimalis",
     description:
@@ -100,7 +100,7 @@ export const DEMO_PRODUCTS: Product[] = [
   },
   {
     id: "prod-kelly",
-    tenant_id: "demo-sofa-jaya",
+    tenant_id: "demo-sofa-malang",
     name: "Sofa Kelly",
     category: "Sofa Keluarga + Puff",
     description:
@@ -146,7 +146,7 @@ export const DEMO_PRODUCTS: Product[] = [
   },
   {
     id: "prod-retro-clasik",
-    tenant_id: "demo-sofa-jaya",
+    tenant_id: "demo-sofa-malang",
     name: "Retro Clasik",
     category: "Sofa Kulit & Piping",
     description:
@@ -192,7 +192,7 @@ export const DEMO_PRODUCTS: Product[] = [
   },
   {
     id: "prod-sofa-bed",
-    tenant_id: "demo-sofa-jaya",
+    tenant_id: "demo-sofa-malang",
     name: "Sofa Bed Multifungsi",
     category: "Ruang Terbatas",
     description:
@@ -231,7 +231,7 @@ export const DEMO_PRODUCTS: Product[] = [
   },
   {
     id: "prod-gorden-blackout",
-    tenant_id: "demo-gorden-indah",
+    tenant_id: "demo-gorden-malang",
     name: "Gorden Blackout 95% Custom",
     category: "Gorden Jendela",
     description:
@@ -275,7 +275,7 @@ export const DEMO_PRODUCTS: Product[] = [
   },
   {
     id: "prod-gorden-vitrase",
-    tenant_id: "demo-gorden-indah",
+    tenant_id: "demo-gorden-malang",
     name: "Vitrase Tipis + Rel Minimalis",
     category: "Gorden Siang",
     description:
@@ -315,7 +315,7 @@ export const DEMO_PRODUCTS: Product[] = [
 export const DEMO_ORDERS: Order[] = [
   {
     id: "ord-1",
-    tenant_id: "demo-sofa-jaya",
+    tenant_id: "demo-sofa-malang",
     invoice_code: "INV-2611-001",
     customer_name: "Bapak Hendra Wijaya",
     customer_phone: "628123450001",
@@ -345,7 +345,7 @@ export const DEMO_ORDERS: Order[] = [
   },
   {
     id: "ord-2",
-    tenant_id: "demo-gorden-indah",
+    tenant_id: "demo-gorden-malang",
     invoice_code: "INV-2611-002",
     customer_name: "Ibu Ratna Sari",
     customer_phone: "628129870002",

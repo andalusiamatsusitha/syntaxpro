@@ -1,8 +1,13 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { StoreConfigurator } from "@/components/StoreConfigurator";
 import { getProductsByTenant, getTenantBySlug } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase";
+
+const LEGACY_SLUG_REDIRECTS: Record<string, string> = {
+  "sofa-jaya": "/sofa-malang",
+  "gorden-indah": "/gorden-malang",
+};
 
 async function StoreContent({
   params,
@@ -10,6 +15,10 @@ async function StoreContent({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  if (LEGACY_SLUG_REDIRECTS[slug]) {
+    redirect(LEGACY_SLUG_REDIRECTS[slug]);
+  }
+
   const tenant = await getTenantBySlug(slug);
   if (!tenant) {
     notFound();
